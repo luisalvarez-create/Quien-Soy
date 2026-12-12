@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>¿Quién soy? Navidad</title>
+<meta name="theme-color" content="#0f3d2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="¿Quién soy?">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root{
+    --verde:#0f3d2e; --verde2:#16583f; --rojo:#c62828; --dorado:#f5c542;
+    --crema:#fff8e7; --naranja:#ef8a17; --texto:#fff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:var(--verde);color:var(--texto);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none}
+  .screen{position:fixed;inset:0;display:none;flex-direction:column;
+    padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  .screen.active{display:flex}
+
+  /* nieve */
+  #snow{position:fixed;inset:0;pointer-events:none;z-index:2}
+  .screen{z-index:1}
+
+  /* HOME */
+  #home{overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(circle at 50% -20%,#1f7a55,var(--verde) 60%)}
+  header{text-align:center;margin:8px 0 14px}
+  header h1{font-size:clamp(26px,7vw,42px);letter-spacing:.5px}
+  header h1 span{color:var(--dorado)}
+  header p{opacity:.85;margin-top:4px;font-size:15px}
+  .grupo-titulo{font-size:14px;text-transform:uppercase;letter-spacing:2px;color:var(--dorado);margin:16px 4px 8px;font-weight:700}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+  .cat{background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.15);border-radius:16px;
+    padding:14px 10px;text-align:center;cursor:pointer;transition:transform .1s,background .2s;position:relative}
+  .cat:active{transform:scale(.96);background:rgba(255,255,255,.18)}
+  .cat .emo{font-size:34px;display:block}
+  .cat .nom{font-weight:700;margin-top:6px;font-size:15px}
+  .cat .cnt{font-size:12px;opacity:.7}
+  .cat .del{position:absolute;top:4px;right:6px;font-size:13px;opacity:.75;padding:4px}
+  .cat.nueva{border-style:dashed}
+  .ajustes{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;
+    background:rgba(0,0,0,.2);border-radius:14px;padding:10px;margin-top:4px}
+  .ajustes label{font-size:14px;opacity:.9}
+  .seg{display:flex;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.3)}
+  .seg button{background:transparent;color:#fff;border:0;padding:8px 12px;font-size:15px;font-weight:600}
+  .seg button.on{background:var(--dorado);color:#222}
+  .toggle{display:flex;align-items:center;gap:6px;font-size:14px}
+  .toggle input{width:20px;height:20px;accent-color:var(--dorado)}
+  .ayuda{font-size:13px;opacity:.8;text-align:center;margin:16px 6px 8px;line-height:1.5}
+  .install{display:none;margin:10px auto 0;background:var(--dorado);color:#222;border:0;border-radius:12px;padding:10px 18px;font-weight:700;font-size:15px}
+
+  /* LISTO / CUENTA ATRÁS */
+  #ready,#countdown{align-items:center;justify-content:center;text-align:center;background:var(--verde2)}
+  #ready h2{font-size:clamp(26px,6vw,48px);margin-bottom:10px}
+  #ready p{font-size:clamp(16px,3.5vw,24px);opacity:.9;max-width:700px;line-height:1.4}
+  #ready .cat-sel{font-size:clamp(40px,10vw,80px);margin-bottom:6px}
+  .btn{background:var(--rojo);color:#fff;border:0;border-radius:16px;padding:16px 34px;font-size:22px;font-weight:800;margin-top:22px;box-shadow:0 6px 0 #8e1b1b}
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 #8e1b1b}
+  .btn.sec{background:transparent;box-shadow:none;border:2px solid rgba(255,255,255,.4);font-size:16px;padding:10px 22px;margin-top:14px}
+  #countdown .num{font-size:clamp(120px,35vw,260px);font-weight:900;color:var(--dorado)}
+  #countdown .tip{font-size:clamp(16px,3.5vw,26px);opacity:.9}
+
+  /* JUEGO */
+  #game{align-items:center;justify-content:center;text-align:center;background:var(--verde2);transition:background .15s}
+  #game.ok{background:#1e9e4a}
+  #game.pass{background:var(--naranja)}
+  #timer{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+    font-size:clamp(26px,6vw,48px);font-weight:900;background:rgba(0,0,0,.25);border-radius:14px;padding:2px 18px}
+  #timer.low{color:#ffd0d0;animation:pulso .5s infinite alternate}
+  @keyframes pulso{to{transform:translateX(-50%) scale(1.12)}}
+  #score{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));font-size:clamp(18px,4vw,30px);font-weight:800}
+  #word{font-size:clamp(34px,11vw,120px);font-weight:900;line-height:1.05;padding:0 4vw;word-break:break-word;text-shadow:0 4px 12px rgba(0,0,0,.25)}
+  #feedback{font-size:clamp(40px,12vw,120px);font-weight:900;display:none}
+  #game.ok #word,#game.pass #word{display:none}
+  #game.ok #feedback,#game.pass #feedback{display:block}
+  .tapzones{position:absolute;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));display:none;justify-content:space-between;padding:0 16px}
+  .tapzones.on{display:flex}
+  .tapzones button{border:0;border-radius:14px;padding:14px 22px;font-size:18px;font-weight:800;color:#fff}
+  .tapzones .p{background:var(--naranja)} .tapzones .a{background:#1e9e4a}
+  #salir{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));
+    background:rgba(0,0,0,.25);border:0;color:#fff;border-radius:10px;padding:6px 12px;font-size:15px}
+
+  /* RESULTADOS */
+  #results{background:radial-gradient(circle at 50% -20%,#1f7a55,var(--verde) 60%);overflow-y:auto;align-items:center}
+  #results h2{font-size:clamp(28px,7vw,48px);margin-top:10px}
+  #results .big{font-size:clamp(70px,18vw,140px);font-weight:900;color:var(--dorado);line-height:1}
+  .lista{width:100%;max-width:560px;margin-top:12px}
+  .lista li{list-style:none;padding:9px 14px;border-radius:10px;margin:5px 0;font-size:18px;font-weight:600;display:flex;justify-content:space-between}
+  .lista li.ok{background:rgba(30,158,74,.35)}
+  .lista li.pass{background:rgba(239,138,23,.3);opacity:.85}
+  .acciones{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:12px 0 24px}
+
+  /* MODAL categoría propia */
+  #modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:5;padding:16px}
+  #modal.on{display:flex}
+  .caja{background:var(--crema);color:#222;border-radius:18px;padding:18px;width:100%;max-width:520px;max-height:90vh;overflow:auto}
+  .caja h3{margin-bottom:10px}
+  .caja input,.caja textarea{width:100%;border:2px solid #ccc;border-radius:10px;padding:10px;font-size:16px;margin:6px 0;font-family:inherit}
+  .caja textarea{height:200px}
+  .caja .fila{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+  .caja button{border:0;border-radius:10px;padding:10px 16px;font-weight:700;font-size:16px}
+  .caja .ok{background:var(--verde2);color:#fff}
+  .caja .no{background:#ddd}
+  .caja small{color:#555}
+
+  #girar{display:none;position:fixed;inset:0;background:var(--verde);z-index:4;align-items:center;justify-content:center;text-align:center;flex-direction:column;padding:20px}
+  #girar .ico{font-size:80px;animation:rot 1.6s infinite ease-in-out}
+  @keyframes rot{50%{transform:rotate(-90deg)}}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+
+<!-- INICIO -->
+<section id="home" class="screen active">
+  <header>
+    <h1>🎅 ¿Quién <span>soy?</span> 🎄</h1>
+    <p>Celular en la frente · tus amigos dan pistas</p>
+  </header>
+
+  <div class="ajustes">
+    <label>Tiempo:</label>
+    <div class="seg" id="tiempos">
+      <button data-t="30">30 s</button><button data-t="60" class="on">60 s</button><button data-t="90">90 s</button><button data-t="120">2 min</button>
+    </div>
+    <label class="toggle"><input type="checkbox" id="modoBotones"> Usar botones (sin inclinar)</label>
+  </div>
+
+  <div class="grupo-titulo">🎉 Ocio</div>
+  <div class="grid" id="gridOcio"></div>
+
+  <div class="grupo-titulo">🎓 Académico</div>
+  <div class="grid" id="gridAcad"></div>
+
+  <div class="grupo-titulo">⭐ Mis categorías</div>
+  <div class="grid" id="gridMias"></div>
+
+  <button class="install" id="btnInstalar">📲 Instalar en mi celular</button>
+  <p class="ayuda">
+    ⬇️ Inclina el celular <b>hacia abajo</b> = ✅ acierto<br>
+    ⬆️ Inclina <b>hacia arriba</b> = ⏭️ pasar<br>
+    Funciona mejor con el celular en horizontal.
+  </p>
+</section>
+
+<!-- LISTO -->
+<section id="ready" class="screen">
+  <div class="cat-sel" id="readyEmoji">🎄</div>
+  <h2 id="readyNombre">Navidad</h2>
+  <p>Coloca el celular en tu frente, con la pantalla hacia tus compañeros.<br>
+     <b>Abajo</b> = acierto · <b>Arriba</b> = pasar</p>
+  <button class="btn" id="btnEmpezar">¡Empezar!</button>
+  <button class="btn sec" id="btnVolver1">← Categorías</button>
+</section>
+
+<!-- CUENTA ATRÁS -->
+<section id="countdown" class="screen">
+  <div class="tip">Ponte el celular en la frente…</div>
+  <div class="num" id="cdNum">3</div>
+</section>
+
+<!-- JUEGO -->
+<section id="game" class="screen">
+  <button id="salir">✕</button>
+  <div id="timer">60</div>
+  <div id="score">✅ 0</div>
+  <div id="word">Mariposa</div>
+  <div id="feedback"></div>
+  <div class="tapzones" id="tapzones">
+    <button class="p" id="btnPasar">⏭️ Pasar</button>
+    <button class="a" id="btnAcierto">✅ Acierto</button>
+  </div>
+</section>
+
+<!-- RESULTADOS -->
+<section id="results" class="screen">
+  <h2>¡Tiempo! ⏰</h2>
+  <div class="big" id="resTotal">0</div>
+  <div>aciertos</div>
+  <ul class="lista" id="resLista"></ul>
+  <div class="acciones">
+    <button class="btn" id="btnOtra">Otra ronda</button>
+    <button class="btn sec" id="btnVolver2">← Categorías</button>
+  </div>
+</section>
+
+<!-- MODAL CATEGORÍA PROPIA -->
+<div id="modal">
+  <div class="caja">
+    <h3>Nueva categoría</h3>
+    <input id="mNombre" placeholder="Nombre (ej. Unidad 3: Enfoques)" maxlength="40">
+    <input id="mEmoji" placeholder="Emoji (opcional) ej. 📘" maxlength="4">
+    <textarea id="mPalabras" placeholder="Una palabra o frase por renglón&#10;Positivismo&#10;Muestreo&#10;Validez"></textarea>
+    <small>Se guarda solo en este celular.</small>
+    <div class="fila">
+      <button class="no" id="mCancelar">Cancelar</button>
+      <button class="ok" id="mGuardar">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div id="girar"><div class="ico">📱</div><p style="margin-top:16px;font-size:20px">Gira tu celular en horizontal<br><small style="opacity:.7">(o toca para continuar así)</small></p></div>
+
+<script src="words.js"></script>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const LS_KEY = "quiensoy_mis_categorias";
+  let duracion = 60;
+  let catActual = null;
+  let mazo = [], idx = 0, resultados = [];
+  let tiempoRest = 0, timerId = null, jugando = false, bloqueado = false;
+  let armado = false, sensorVisto = false, audioCtx = null, wakeLock = null;
+
+  // ---------- Categorías propias ----------
+  const leerMias = () => { try { return JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch { return []; } };
+  const guardarMias = a => { try { localStorage.setItem(LS_KEY, JSON.stringify(a)); } catch {} };
+
+  function tarjeta(cat, borrable){
+    const d = document.createElement("div");
+    d.className = "cat";
+    d.innerHTML = `<span class="emo">${cat.emoji || "⭐"}</span><div class="nom"></div><div class="cnt">${cat.palabras.length} palabras</div>`;
+    d.querySelector(".nom").textContent = cat.nombre;
+    d.onclick = () => elegir(cat);
+    if (borrable){
+      const x = document.createElement("span"); x.className="del"; x.textContent="🗑️";
+      x.onclick = e => { e.stopPropagation();
+        if (confirm(`¿Borrar la categoría "${cat.nombre}"?`)){ guardarMias(leerMias().filter(c=>c.id!==cat.id)); pintar(); } };
+      d.appendChild(x);
+    }
+    return d;
+  }
+  function pintar(){
+    const go=$("#gridOcio"), ga=$("#gridAcad"), gm=$("#gridMias");
+    go.innerHTML=ga.innerHTML=gm.innerHTML="";
+    CATEGORIAS.forEach(c => (c.grupo==="ocio"?go:ga).appendChild(tarjeta(c,false)));
+    // mezcla de todo lo académico
+    const todoAcad = {id:"todo-acad", nombre:"Todo académico", emoji:"🎲", palabras:[...new Set(CATEGORIAS.filter(c=>c.grupo==="academico").flatMap(c=>c.palabras))]};
+    ga.appendChild(tarjeta(todoAcad,false));
+    leerMias().forEach(c => gm.appendChild(tarjeta(c,true)));
+    const n = document.createElement("div"); n.className="cat nueva";
+    n.innerHTML = `<span class="emo">➕</span><div class="nom">Crear categoría</div><div class="cnt">tus propias palabras</div>`;
+    n.onclick = () => { $("#mNombre").value=""; $("#mEmoji").value=""; $("#mPalabras").value=""; $("#modal").classList.add("on"); };
+    gm.appendChild(n);
+  }
+  $("#mCancelar").onclick = () => $("#modal").classList.remove("on");
+  $("#mGuardar").onclick = () => {
+    const nombre = $("#mNombre").value.trim();
+    const palabras = $("#mPalabras").value.split("\n").map(s=>s.trim()).filter(Boolean);
+    if (!nombre) return alert("Ponle un nombre a la categoría.");
+    if (palabras.length < 3) return alert("Agrega al menos 3 palabras (una por renglón).");
+    const mias = leerMias();
+    mias.push({id:"mia-"+Date.now(), nombre, emoji:$("#mEmoji").value.trim()||"⭐", palabras});
+    guardarMias(mias); $("#modal").classList.remove("on"); pintar();
+  };
+
+  // ---------- Ajustes ----------
+  document.querySelectorAll("#tiempos button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#tiempos button").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on"); duracion = +b.dataset.t;
+  });
+  try { $("#modoBotones").checked = localStorage.getItem("quiensoy_botones")==="1"; } catch {}
+  $("#modoBotones").onchange = e => { try{localStorage.setItem("quiensoy_botones", e.target.checked?"1":"0");}catch{} };
+
+  // ---------- Navegación ----------
+  function mostrar(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active", s.id===id)); }
+
+  async function pedirPermisoSensor(){
+    try {
+      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function"){
+        await DeviceOrientationEvent.requestPermission();
+      }
+    } catch(e){}
+  }
+  function initAudio(){
+    try { if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==="suspended") audioCtx.resume(); } catch{}
+  }
+  function beep(freq, dur=0.15, tipo="sine", vol=0.25, delay=0){
+    if(!audioCtx) return;
+    const t=audioCtx.currentTime+delay, o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type=tipo; o.frequency.setValueAtTime(freq,t);
+    g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t+dur);
+  }
+  const vibrar = p => { try{ navigator.vibrate && navigator.vibrate(p);}catch{} };
+
+  function elegir(cat){
+    catActual = cat;
+    initAudio(); pedirPermisoSensor();
+    $("#readyEmoji").textContent = cat.emoji || "⭐";
+    $("#readyNombre").textContent = cat.nombre;
+    mostrar("ready");
+  }
+  $("#btnVolver1").onclick = () => mostrar("home");
+  $("#btnVolver2").onclick = () => mostrar("home");
+  $("#btnOtra").onclick = () => { initAudio(); iniciarCuenta(); };
+  $("#btnEmpezar").onclick = async () => {
+    initAudio(); await pedirPermisoSensor();
+    if (window.innerHeight > window.innerWidth && !$("#modoBotones").checked){
+      $("#girar").style.display="flex";
+      const seguir = () => { $("#girar").style.display="none"; window.removeEventListener("resize", chk); $("#girar").onclick=null; iniciarCuenta(); };
+      const chk = () => { if (window.innerWidth > window.innerHeight) seguir(); };
+      window.addEventListener("resize", chk); $("#girar").onclick = seguir;
+    } else iniciarCuenta();
+  };
+
+  async function pantallaCompleta(){
+    try { const el=document.documentElement; if(el.requestFullscreen && !document.fullscreenElement) await el.requestFullscreen(); } catch{}
+    try { if(screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch{}
+    try { if("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch{}
+  }
+
+  function barajar(a){ a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+  function iniciarCuenta(){
+    pantallaCompleta();
+    mostrar("countdown");
+    let n=3; $("#cdNum").textContent=n; beep(600,.12);
+    const iv=setInterval(()=>{
+      n--;
+      if(n>0){ $("#cdNum").textContent=n; beep(600,.12); }
+      else { clearInterval(iv); beep(900,.25); iniciarJuego(); }
+    },1000);
+  }
+
+  function iniciarJuego(){
+    mazo = barajar(catActual.palabras); idx=0; resultados=[];
+    tiempoRest = duracion; jugando=true; bloqueado=false; armado=false;
+    $("#game").className="screen active"; mostrar("game");
+    $("#score").textContent="✅ 0";
+    actualizarTimer(); siguientePalabra(false);
+    $("#tapzones").classList.toggle("on", $("#modoBotones").checked);
+    // si en 1.5 s no llega ningún dato del sensor, mostramos botones
+    setTimeout(()=>{ if(jugando && !sensorVisto) $("#tapzones").classList.add("on"); },1500);
+    clearInterval(timerId);
+    timerId=setInterval(()=>{
+      tiempoRest--; actualizarTimer();
+      if(tiempoRest<=5 && tiempoRest>0) beep(500,.08,"square",.15);
+      if(tiempoRest<=0) terminar();
+    },1000);
+  }
+  function actualizarTimer(){
+    const t=$("#timer"); t.textContent = tiempoRest>=60 ? `${Math.floor(tiempoRest/60)}:${String(tiempoRest%60).padStart(2,"0")}` : tiempoRest;
+    t.classList.toggle("low", tiempoRest<=10);
+  }
+  function siguientePalabra(avanzar=true){
+    if(avanzar) idx++;
+    if(idx>=mazo.length){ mazo = mazo.concat(barajar(catActual.palabras)); }
+    $("#word").textContent = mazo[idx];
+  }
+  function marcar(acierto){
+    if(!jugando || bloqueado) return;
+    bloqueado=true;
+    resultados.push({palabra:mazo[idx], ok:acierto});
+    const aciertos = resultados.filter(r=>r.ok).length;
+    $("#score").textContent = "✅ "+aciertos;
+    $("#game").classList.add(acierto?"ok":"pass");
+    $("#feedback").textContent = acierto ? "¡Correcto! ✅" : "Paso ⏭️";
+    if(acierto){ beep(880,.12,"sine",.3); beep(1320,.18,"sine",.3,.1); vibrar(80); }
+    else { beep(300,.25,"triangle",.3); vibrar([40,40,40]); }
+    setTimeout(()=>{
+      $("#game").classList.remove("ok","pass");
+      if(jugando) siguientePalabra();
+      bloqueado=false;
+    },800);
+  }
+  $("#btnAcierto").onclick = e => { e.stopPropagation(); marcar(true); };
+  $("#btnPasar").onclick = e => { e.stopPropagation(); marcar(false); };
+  $("#salir").onclick = () => { if(confirm("¿Terminar la ronda?")) terminar(); };
+
+  function terminar(){
+    if(!jugando) return;
+    jugando=false; clearInterval(timerId);
+    beep(700,.2,"sawtooth",.25); beep(500,.2,"sawtooth",.25,.2); beep(350,.4,"sawtooth",.25,.4); vibrar([200,100,200]);
+    try{ wakeLock && wakeLock.release(); wakeLock=null; }catch{}
+    try{ screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); }catch{}
+    try{ document.fullscreenElement && document.exitFullscreen(); }catch{}
+    const ok = resultados.filter(r=>r.ok).length;
+    $("#resTotal").textContent = ok;
+    const ul=$("#resLista"); ul.innerHTML="";
+    resultados.forEach(r=>{ const li=document.createElement("li"); li.className=r.ok?"ok":"pass";
+      li.innerHTML=`<span></span><span>${r.ok?"✅":"⏭️"}</span>`; li.firstChild.textContent=r.palabra; ul.appendChild(li); });
+    setTimeout(()=>mostrar("results"), 300);
+  }
+
+  // ---------- Sensor de inclinación ----------
+  // z = componente de la gravedad perpendicular a la pantalla:
+  //  +1 pantalla mirando al techo, 0 vertical (en la frente), -1 mirando al piso.
+  const rad = d => d*Math.PI/180;
+  window.addEventListener("deviceorientation", e => {
+    if(e.beta==null || e.gamma==null) return;
+    sensorVisto = true;
+    if(!jugando || $("#modoBotones").checked) return;
+    const z = Math.cos(rad(e.beta))*Math.cos(rad(e.gamma));
+    if(!armado){ if(Math.abs(z)<0.35) armado=true; return; }
+    if(bloqueado) return;
+    if(z < -0.6){ armado=false; marcar(true); }       // inclinado hacia abajo → acierto
+    else if(z > 0.6){ armado=false; marcar(false); }  // inclinado hacia arriba → pasar
+  });
+
+  document.addEventListener("visibilitychange", async ()=>{
+    if(document.visibilityState==="visible" && jugando){ try{ wakeLock = await navigator.wakeLock.request("screen"); }catch{} }
+  });
+
+  // ---------- Instalación PWA ----------
+  let promptInstalar=null;
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); promptInstalar=e; $("#btnInstalar").style.display="block"; });
+  $("#btnInstalar").onclick = async () => { if(!promptInstalar) return; promptInstalar.prompt(); await promptInstalar.userChoice; promptInstalar=null; $("#btnInstalar").style.display="none"; };
+  if("serviceWorker" in navigator){ window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{})); }
+
+  // ---------- Nieve ----------
+  const cv=$("#snow"), cx=cv.getContext("2d"); let copos=[];
+  function tam(){ cv.width=innerWidth; cv.height=innerHeight; copos=Array.from({length:Math.min(80,Math.floor(innerWidth/8))},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*2.5+1,v:Math.random()*.6+.3,d:Math.random()*2})); }
+  addEventListener("resize", tam); tam();
+  (function loop(){
+    cx.clearRect(0,0,cv.width,cv.height);
+    if(!$("#game").classList.contains("active")){
+      cx.fillStyle="rgba(255,255,255,.8)";
+      copos.forEach(c=>{ c.y+=c.v; c.x+=Math.sin((c.y+c.d*50)/40)*.4; if(c.y>cv.height){c.y=-5;c.x=Math.random()*cv.width;}
+        cx.beginPath(); cx.arc(c.x,c.y,c.r,0,Math.PI*2); cx.fill(); });
+    }
+    requestAnimationFrame(loop);
+  })();
+
+  pintar();
+})();
+</script>
+</body>
+</html>
